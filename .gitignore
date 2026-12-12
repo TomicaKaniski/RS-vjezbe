@@ -1,5 +1,18 @@
-.venv/
+# Python
 __pycache__/
-*.pyc
 .pytest_cache/
+*.pyc
+
+# Virtualno okruženje
+.venv/
+venv/
+
+# Tajne (lozinka, token)
+.env
+*.secret
+
+# Editor / OS
+.vscode/
+.idea/
 .DS_Store
+Thumbs.db
