@@ -21,13 +21,13 @@ export BASE_URL="https://fipubot.unipu.hr/rs3"
 ### 0.2 Swagger
 https://fipubot.unipu.hr/rs3/docs
 
-| Ruta | Metoda | Putanja |
-| -------- | ------- | ------- |
-| Registracija studenta i izdavanje privremene lozinke | POST | /auth/register |
-| Prijava i izdavanje pristupnog JWT tokena | POST | /auth/login |
-| Popis svih kamera | GET | /kamere |
-| Očitanje za odabranu kameru (kamera_id) | GET | /kamere/{kamera_id}/ocitanje |
-| Health check | GET | /health |
+| Ruta                                                 | Metoda | Putanja                      |
+| ---------------------------------------------------- | ------ | ---------------------------- |
+| Registracija studenta i izdavanje privremene lozinke | POST   | /auth/register               |
+| Prijava i izdavanje pristupnog JWT tokena            | POST   | /auth/login                  |
+| Popis svih kamera                                    | GET    | /kamere                      |
+| Očitanje za odabranu kameru (kamera_id)              | GET    | /kamere/{kamera_id}/ocitanje |
+| Health check                                         | GET    | /health                      |
 
 ### 0.3 Registracija
 ``` shell
@@ -61,4 +61,16 @@ Riješeno u [klijent.py](./klijent.py).
 
 ## ZADATAK 1
 
-### 0.1 Je li poslužitelj živ?
+### 1.1, 1.2, 1.3 Jedno po jedno, konkurentno, semafor
+Riješeno u [klijent.py](./klijent.py).
+
+Interval: jutro (u svim mjerenjima)
+
+| Način dohvata                            | Izmjereno trajanje (s) | Broj uspješnih očitanja |
+| ---------------------------------------- | ---------------------- | ----------------------- |
+| Sekvencijalno                            |                   1.92 |                       6 |
+| Konkurentno, najviše 2 aktivna zahtjeva  |                   0.97 |                       6 |
+| Konkurentno, najviše 6 aktivnih zahtjeva |                   0.33 |                       6 |
+
+### 1.4 Razlika u izmjerenom trajanju
+Kod sekvencijalnog, svaki novi zahtjev se šalje tek nakon odgovora na prethodni - vremena se zbrajaju (~0,3 s * 6); kod konkurentnog se vremena čekanja preklapaju, a trajanje ovisi o valovima (u slučaju max. 2 ima 3 "vala" * ~0,3 s, dok u slučaju max. 6 imamo samo 1 "val" * ~0,3 s).

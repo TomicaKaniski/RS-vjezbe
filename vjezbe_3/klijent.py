@@ -32,6 +32,10 @@ async def dohvati_ocitanje(sesija, zaglavlja, kamera_id):
     odgovor = await sesija.get(f"{BASE_URL}/kamere/{kamera_id}/ocitanje", headers=zaglavlja, params={"interval": INTERVAL})
     return odgovor.status, await odgovor.json()
 
+async def dohvati_ocitanje_semafor(sesija, zaglavlja, kamera_id, semafor):
+    async with semafor:
+        return await dohvati_ocitanje(sesija, zaglavlja, kamera_id)
+
 async def main():
     zaglavlja = None
     lista_kamera = None
@@ -46,6 +50,7 @@ async def main():
             print("3 - Zadatak 0.6: popis kamera")
             print("4 - Zadatak 1.1: sekvencijalni dohvat")
             print("5 - Zadatak 1.2: konkurentni dohvat")
+            print("6 - Zadatak 1.3: dohvat sa semaforom")
             print("0 - Izlaz")
             print("-" * 30)
             izbor = input("Odabir: ")
@@ -107,6 +112,34 @@ async def main():
                 uspjesno = 0
                 
                 zadaci = [dohvati_ocitanje(sesija, zaglavlja, kamera) for kamera in lista_kamera]
+                rezultati = await asyncio.gather(*zadaci)
+        
+                for status, podaci in rezultati:
+                    if status == 200:
+                        uspjesno += 1
+                    print(status, podaci)
+                
+                vrijeme = time.perf_counter() - start
+                print(f"\nUspješno: {uspjesno}\nUkupno vrijeme: {vrijeme:.2f} s\n")
+            elif izbor == "6":
+                print("--- Zadatak 1.3: dohvat sa semaforom ---")
+                if zaglavlja is None:
+                    zaglavlja = await zadatak_0_4(sesija)
+                if lista_kamera is None:
+                    kamere_full = await zadatak_0_6(sesija, zaglavlja)
+                    
+                    lista_kamera = []
+                    for kamera in kamere_full:
+                        lista_kamera.append(kamera["kamera_id"])
+                
+                limit = int(input("Najviše aktivnih zahtjeva: "))
+                
+                semafor = asyncio.Semaphore(limit)
+                
+                start = time.perf_counter()
+                uspjesno = 0
+                
+                zadaci = [dohvati_ocitanje_semafor(sesija, zaglavlja, kamera, semafor) for kamera in lista_kamera]
                 rezultati = await asyncio.gather(*zadaci)
         
                 for status, podaci in rezultati:
