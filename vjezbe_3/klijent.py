@@ -1,9 +1,12 @@
 import asyncio
 import aiohttp
 from getpass import getpass
+import time
 
 BASE_URL = "https://fipubot.unipu.hr/rs3"
 EMAIL = "tomica.kaniski@unipu.hr"
+
+INTERVAL = "jutro"
 
 async def zadatak_0_1(sesija):
     odgovor = await sesija.get(f"{BASE_URL}/health")
@@ -13,21 +16,25 @@ async def zadatak_0_1(sesija):
 async def zadatak_0_4(sesija):
     lozinka = getpass("LOZINKA: ")
     odgovor = await sesija.post(f"{BASE_URL}/auth/login", json={"unipu_email": EMAIL, "lozinka": lozinka})
-    podaci = await odgovor.json()
 
+    if odgovor.status != 200:
+        print("GREŠKA: Prijava nije uspjela! Status:", odgovor.status)
+        return None
+    
+    podaci = await odgovor.json()
     return {"Authorization": f"Bearer {podaci['access_token']}"}
 
 async def zadatak_0_6(sesija, zaglavlja):
     odgovor = await sesija.get(f"{BASE_URL}/kamere", headers=zaglavlja)
+    return await odgovor.json()
 
-    kamere = await odgovor.json()
-    for kamera in kamere:
-        print(f"{kamera['kamera_id']:5} | {kamera['grad']:6} | {kamera['ulaz']}")
-
-    return [kamera["kamera_id"] for kamera in kamere]
+async def dohvati_ocitanje(sesija, zaglavlja, kamera_id):
+    odgovor = await sesija.get(f"{BASE_URL}/kamere/{kamera_id}/ocitanje", headers=zaglavlja, params={"interval": INTERVAL})
+    return odgovor.status, await odgovor.json()
 
 async def main():
     zaglavlja = None
+    lista_kamera = None
     
     async with aiohttp.ClientSession() as sesija:
         while True:
@@ -37,26 +44,82 @@ async def main():
             print("1 - Zadatak 0.1: /health")
             print("2 - Zadatak 0.4: prijava (token)")
             print("3 - Zadatak 0.6: popis kamera")
+            print("4 - Zadatak 1.1: sekvencijalni dohvat")
+            print("5 - Zadatak 1.2: konkurentni dohvat")
             print("0 - Izlaz")
             print("-" * 30)
             izbor = input("Odabir: ")
             print()
 
             if izbor == "1":
+                print("--- Zadatak 0.1: /health ---")
                 await zadatak_0_1(sesija)
             elif izbor == "2":
+                print("--- Zadatak 0.4: prijava (token) ---")
                 zaglavlja = await zadatak_0_4(sesija)
                 if zaglavlja is not None:
                     print("INFO: Prijava uspješna i token spremljen.")
             elif izbor == "3":
+                print("--- Zadatak 0.6: popis kamera ---")
                 if zaglavlja is None:
-                    print("GREŠKA: Prvo se prijavi (opcija 2)!")
-                else:
-                    await zadatak_0_6(sesija, zaglavlja)
+                    zaglavlja = await zadatak_0_4(sesija)
+                
+                kamere_full = await zadatak_0_6(sesija, zaglavlja)
+                
+                lista_kamera = []
+                for kamera in kamere_full:
+                    print(f"{kamera['kamera_id']:5} | {kamera['grad']:6} | {kamera['ulaz']}")
+                    lista_kamera.append(kamera['kamera_id'])
+            elif izbor == "4":
+                print("--- Zadatak 1: sekvencijalni dohvat ---")
+                if zaglavlja is None:
+                    zaglavlja = await zadatak_0_4(sesija)
+                if lista_kamera is None:
+                    kamere_full = await zadatak_0_6(sesija, zaglavlja)
+                    
+                    lista_kamera = []
+                    for kamera in kamere_full:
+                        lista_kamera.append(kamera["kamera_id"])
+                
+                start = time.perf_counter()
+                uspjesno = 0
+                
+                for kamera in lista_kamera:
+                    status, podaci = await dohvati_ocitanje(sesija, zaglavlja, kamera)
+                    if status == 200:
+                        uspjesno += 1
+                    print(status, podaci)
+                    
+                vrijeme = time.perf_counter() - start
+                print(f"\nUspješno: {uspjesno}\nUkupno vrijeme: {vrijeme:.2f} s\n")
+            elif izbor == "5":
+                print("--- Zadatak 1.2: konkurentni dohvat ---")
+                if zaglavlja is None:
+                    zaglavlja = await zadatak_0_4(sesija)
+                if lista_kamera is None:
+                    kamere_full = await zadatak_0_6(sesija, zaglavlja)
+                    
+                    lista_kamera = []
+                    for kamera in kamere_full:
+                        lista_kamera.append(kamera["kamera_id"])
+                
+                start = time.perf_counter()
+                uspjesno = 0
+                
+                zadaci = [dohvati_ocitanje(sesija, zaglavlja, kamera) for kamera in lista_kamera]
+                rezultati = await asyncio.gather(*zadaci)
+        
+                for status, podaci in rezultati:
+                    if status == 200:
+                        uspjesno += 1
+                    print(status, podaci)
+                
+                vrijeme = time.perf_counter() - start
+                print(f"\nUspješno: {uspjesno}\nUkupno vrijeme: {vrijeme:.2f} s\n")
             elif izbor == "0":
                 print("Doviđenja!")
                 break
             else:
-                print("Nepoznat odabir.")
+                print("Nepoznat odabir")
 
 asyncio.run(main())
