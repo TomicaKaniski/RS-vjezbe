@@ -77,11 +77,15 @@ async def dohvati_s_backoff(sesija, zaglavlja, kamera_id, scenarij="normalno", t
 
     return None, None
 
+async def dohvati_status_i_retry_after(sesija, zaglavlja, kamera_id):
+    odgovor = await sesija.get(f"{BASE_URL}/kamere/{kamera_id}/ocitanje", headers=zaglavlja, params={"interval": INTERVAL})
+    return odgovor.status, odgovor.headers.get("Retry-After")
+
 async def main():
     zaglavlja = None
     lista_kamera = None
     
-    async with aiohttp.ClientSession() as sesija:
+    async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(limit=160)) as sesija:
         while True:
             print("\n" + "=" * 30)
             print("IZBORNIK")
@@ -95,6 +99,7 @@ async def main():
             print("7 - Zadatak 2.1: test na PU-02")
             print("8 - Zadatak 2.2: retry mehanizam")
             print("9 - Zadatak 2.3: eksponencijalni backoff")
+            print("10 - Zadatak 2.4: 160 konkurentnih zahtjeva")
             print("0 - Izlaz")
             print("-" * 30)
             izbor = input("Odabir: ")
@@ -234,6 +239,29 @@ async def main():
                 
                 vrijeme = time.perf_counter() - start
                 print(f"\nUkupno vrijeme: {vrijeme:.2f} s\n")
+
+            elif izbor == "10":
+                print("--- Zadatak 2.4: 160 konkurentnih zahtjeva ---")
+                if zaglavlja is None:
+                    zaglavlja = await zadatak_0_4(sesija)
+                
+                zadaci = [dohvati_status_i_retry_after(sesija, zaglavlja, kamera_id="RO-02") for i in range(160)]
+                rezultati = await asyncio.gather(*zadaci)
+                
+                broj_200 = 0
+                broj_429 = 0
+                retry_after = set()
+                
+                for status, ra in rezultati:
+                    if status == 200:
+                        broj_200 += 1
+                    elif status == 429:
+                        broj_429 += 1
+                        retry_after.add(ra)
+                
+                print("200:", broj_200)
+                print("429:", broj_429)
+                print("Retry-After:", retry_after)
             
             elif izbor == "0":
                 print("Doviđenja!")

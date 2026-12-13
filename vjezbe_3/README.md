@@ -174,3 +174,11 @@ RO-02: pokušaj 3 - istek vremena
 Rezultat: None None   
    
 Ukupno vrijeme: 4.56 s   
+
+### 2.4 160 konkurentnih zahtjeva
+
+**Output**:   
+--- Zadatak 2.4: 160 konkurentnih zahtjeva ---   
+200: 142   
+429: 18   
+Retry-After: {'30'}   
