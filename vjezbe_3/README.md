@@ -5,7 +5,6 @@
 ### 0.1 Je li poslužitelj živ?
 ``` shell
 curl -i https://fipubot.unipu.hr/rs3/health
-
 # HTTP/1.1 200 OK
 # Server: nginx/1.27.2
 # Date: Fri, 11 Dec 2026 22:05:54 GMT
@@ -43,6 +42,11 @@ export LOZINKA=""
 ### 0.4 POST /auth/login
 Riješeno u [klijent.py](./klijent.py).
 
+**Output**:   
+--- Zadatak 0.4: prijava (token) ---   
+LOZINKA:   
+INFO: Prijava uspješna i token spremljen.   
+
 ### 0.5 Token i popis kamera
 ``` shell
 curl -s -X POST ${BASE_URL}/auth/login \
@@ -59,12 +63,76 @@ curl -s -X GET ${BASE_URL}/kamere -H "Authorization: Bearer ${JWT_TOKEN}"
 ### 0.6 GET /kamere
 Riješeno u [klijent.py](./klijent.py).
 
+**Output**:   
+--- Zadatak 0.6: popis kamera ---   
+PU-01 | Pula   | sjever   
+PU-02 | Pula   | jug   
+RO-01 | Rovinj | sjever   
+RO-02 | Rovinj | jug   
+PO-01 | Poreč  | sjever   
+PO-02 | Poreč  | jug   
+
 ## ZADATAK 1
 
-### 1.1, 1.2, 1.3 Jedno po jedno, konkurentno, semafor
 Riješeno u [klijent.py](./klijent.py).
 
 Interval: jutro (u svim mjerenjima)
+
+### 1.1 Jedno po jedno (sekvencijalno)
+
+**Output**:   
+--- Zadatak 1: sekvencijalni dohvat ---   
+200 {'kamera_id': 'PU-01', 'grad': 'Pula', 'ulaz': 'sjever', 'interval': 'jutro', 'broj_vozila': 26}   
+200 {'kamera_id': 'PU-02', 'grad': 'Pula', 'ulaz': 'jug', 'interval': 'jutro', 'broj_vozila': 31}   
+200 {'kamera_id': 'RO-01', 'grad': 'Rovinj', 'ulaz': 'sjever', 'interval': 'jutro', 'broj_vozila': 60}   
+200 {'kamera_id': 'RO-02', 'grad': 'Rovinj', 'ulaz': 'jug', 'interval': 'jutro', 'broj_vozila': 99}   
+200 {'kamera_id': 'PO-01', 'grad': 'Poreč', 'ulaz': 'sjever', 'interval': 'jutro', 'broj_vozila': 23}   
+200 {'kamera_id': 'PO-02', 'grad': 'Poreč', 'ulaz': 'jug', 'interval': 'jutro', 'broj_vozila': 7}   
+   
+Uspješno: 6   
+Ukupno vrijeme: 1.92 s   
+
+### 1.2 Konkurentno
+
+**Output**:   
+--- Zadatak 1.2: konkurentni dohvat ---   
+200 {'kamera_id': 'PU-01', 'grad': 'Pula', 'ulaz': 'sjever', 'interval': 'jutro', 'broj_vozila': 27}   
+200 {'kamera_id': 'PU-02', 'grad': 'Pula', 'ulaz': 'jug', 'interval': 'jutro', 'broj_vozila': 34}   
+200 {'kamera_id': 'RO-01', 'grad': 'Rovinj', 'ulaz': 'sjever', 'interval': 'jutro', 'broj_vozila': 72}   
+200 {'kamera_id': 'RO-02', 'grad': 'Rovinj', 'ulaz': 'jug', 'interval': 'jutro', 'broj_vozila': 40}   
+200 {'kamera_id': 'PO-01', 'grad': 'Poreč', 'ulaz': 'sjever', 'interval': 'jutro', 'broj_vozila': 15}   
+200 {'kamera_id': 'PO-02', 'grad': 'Poreč', 'ulaz': 'jug', 'interval': 'jutro', 'broj_vozila': 92}   
+   
+Uspješno: 6   
+Ukupno vrijeme: 0.33 s   
+
+### 1.3 Semafor
+
+**Output**:   
+--- Zadatak 1.3: dohvat sa semaforom ---   
+Najviše aktivnih zahtjeva: 2   
+200 {'kamera_id': 'PU-01', 'grad': 'Pula', 'ulaz': 'sjever', 'interval': 'jutro', 'broj_vozila': 23}   
+200 {'kamera_id': 'PU-02', 'grad': 'Pula', 'ulaz': 'jug', 'interval': 'jutro', 'broj_vozila': 71}   
+200 {'kamera_id': 'RO-01', 'grad': 'Rovinj', 'ulaz': 'sjever', 'interval': 'jutro', 'broj_vozila': 79}   
+200 {'kamera_id': 'RO-02', 'grad': 'Rovinj', 'ulaz': 'jug', 'interval': 'jutro', 'broj_vozila': 66}   
+200 {'kamera_id': 'PO-01', 'grad': 'Poreč', 'ulaz': 'sjever', 'interval': 'jutro', 'broj_vozila': 19}   
+200 {'kamera_id': 'PO-02', 'grad': 'Poreč', 'ulaz': 'jug', 'interval': 'jutro', 'broj_vozila': 54}   
+   
+Uspješno: 6   
+Ukupno vrijeme: 0.97 s   
+   
+Najviše aktivnih zahtjeva: 6   
+200 {'kamera_id': 'PU-01', 'grad': 'Pula', 'ulaz': 'sjever', 'interval': 'jutro', 'broj_vozila': 57}   
+200 {'kamera_id': 'PU-02', 'grad': 'Pula', 'ulaz': 'jug', 'interval': 'jutro', 'broj_vozila': 60}   
+200 {'kamera_id': 'RO-01', 'grad': 'Rovinj', 'ulaz': 'sjever', 'interval': 'jutro', 'broj_vozila': 33}   
+200 {'kamera_id': 'RO-02', 'grad': 'Rovinj', 'ulaz': 'jug', 'interval': 'jutro', 'broj_vozila': 38}   
+200 {'kamera_id': 'PO-01', 'grad': 'Poreč', 'ulaz': 'sjever', 'interval': 'jutro', 'broj_vozila': 15}   
+200 {'kamera_id': 'PO-02', 'grad': 'Poreč', 'ulaz': 'jug', 'interval': 'jutro', 'broj_vozila': 41}   
+   
+Uspješno: 6   
+Ukupno vrijeme: 0.33 s   
+
+### 1.4 Razlika u izmjerenom trajanju
 
 | Način dohvata                            | Izmjereno trajanje (s) | Broj uspješnih očitanja |
 | ---------------------------------------- | ---------------------- | ----------------------- |
@@ -72,7 +140,6 @@ Interval: jutro (u svim mjerenjima)
 | Konkurentno, najviše 2 aktivna zahtjeva  |                   0.97 |                       6 |
 | Konkurentno, najviše 6 aktivnih zahtjeva |                   0.33 |                       6 |
 
-### 1.4 Razlika u izmjerenom trajanju
 Kod sekvencijalnog, svaki novi zahtjev se šalje tek nakon odgovora na prethodni - vremena se zbrajaju (~0,3 s * 6); kod konkurentnog se vremena čekanja preklapaju, a trajanje ovisi o valovima (u slučaju max. 2 ima 3 "vala" * ~0,3 s, dok u slučaju max. 6 imamo samo 1 "val" * ~0,3 s).
 
 ## ZADATAK 2
@@ -87,4 +154,10 @@ scenarij: poteskoce | pokusaj 2 | status: 200
 ### 2.2 Retry mehanizam
 
 **Output**:   
+PU-02: pokušaj 1 - status 503   
+PU-02: pokušaj 2 - 200 OK   
+Rezultat: 200 {'kamera_id': 'PU-02', 'grad': 'Pula', 'ulaz': 'jug', 'interval': 'jutro', 'broj_vozila': 16}   
 
+### 2.3 Eksponencijalni backoff
+
+**Output**:   

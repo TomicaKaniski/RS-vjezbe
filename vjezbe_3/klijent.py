@@ -7,6 +7,7 @@ BASE_URL = "https://fipubot.unipu.hr/rs3"
 EMAIL = "tomica.kaniski@unipu.hr"
 
 INTERVAL = "jutro"
+MAX_POKUSAJA = 3
 
 async def zadatak_0_1(sesija):
     odgovor = await sesija.get(f"{BASE_URL}/health")
@@ -36,6 +37,22 @@ async def dohvati_ocitanje_semafor(sesija, zaglavlja, kamera_id, semafor):
     async with semafor:
         return await dohvati_ocitanje(sesija, zaglavlja, kamera_id)
 
+async def dohvati_s_retry(sesija, zaglavlja, kamera_id, scenarij="normalno", timeout=5):
+    for pokusaj in range(1, MAX_POKUSAJA + 1):
+        try:
+            status, podaci = await asyncio.wait_for(
+                dohvati_ocitanje(sesija, zaglavlja, kamera_id, scenarij=scenarij, pokusaj=pokusaj), timeout=timeout)
+        except asyncio.TimeoutError:
+            print(f"{kamera_id}: pokušaj {pokusaj} - istek vremena")
+            continue
+        
+        if status == 200:
+            print(f"{kamera_id}: pokušaj {pokusaj} - 200 OK")
+            return status, podaci
+        print(f"{kamera_id}: pokušaj {pokusaj} - status {status}")
+        
+    return None, None
+
 async def main():
     zaglavlja = None
     lista_kamera = None
@@ -52,6 +69,7 @@ async def main():
             print("5 - Zadatak 1.2: konkurentni dohvat")
             print("6 - Zadatak 1.3: dohvat sa semaforom")
             print("7 - Zadatak 2.1: test na PU-02")
+            print("8 - Zadatak 2.2: retry mehanizam")
             print("0 - Izlaz")
             print("-" * 30)
             izbor = input("Odabir: ")
@@ -171,6 +189,14 @@ async def main():
                     status, podaci = await dohvati_ocitanje(sesija, zaglavlja, kamera_id="PU-02", scenarij=scenarij, pokusaj=pokusaj)
                     print("scenarij:", scenarij, "| pokusaj", pokusaj, "| status:", status)
 
+            elif izbor == "8":
+                print("--- Zadatak 2.2: retry mehanizam ---")
+                if zaglavlja is None:
+                    zaglavlja = await zadatak_0_4(sesija)
+                
+                status, podaci = await dohvati_s_retry(sesija, zaglavlja, kamera_id="PU-02", scenarij="poteskoce")
+                print("Rezultat:", status, podaci)
+            
             elif izbor == "0":
                 print("Doviđenja!")
                 break
