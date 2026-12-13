@@ -28,8 +28,8 @@ async def zadatak_0_6(sesija, zaglavlja):
     odgovor = await sesija.get(f"{BASE_URL}/kamere", headers=zaglavlja)
     return await odgovor.json()
 
-async def dohvati_ocitanje(sesija, zaglavlja, kamera_id):
-    odgovor = await sesija.get(f"{BASE_URL}/kamere/{kamera_id}/ocitanje", headers=zaglavlja, params={"interval": INTERVAL})
+async def dohvati_ocitanje(sesija, zaglavlja, kamera_id, scenarij="normalno", pokusaj=1):
+    odgovor = await sesija.get(f"{BASE_URL}/kamere/{kamera_id}/ocitanje", headers=zaglavlja, params={"interval": INTERVAL, "scenarij": scenarij, "pokusaj": pokusaj})
     return odgovor.status, await odgovor.json()
 
 async def dohvati_ocitanje_semafor(sesija, zaglavlja, kamera_id, semafor):
@@ -51,6 +51,7 @@ async def main():
             print("4 - Zadatak 1.1: sekvencijalni dohvat")
             print("5 - Zadatak 1.2: konkurentni dohvat")
             print("6 - Zadatak 1.3: dohvat sa semaforom")
+            print("7 - Zadatak 2.1: test na PU-02")
             print("0 - Izlaz")
             print("-" * 30)
             izbor = input("Odabir: ")
@@ -59,11 +60,13 @@ async def main():
             if izbor == "1":
                 print("--- Zadatak 0.1: /health ---")
                 await zadatak_0_1(sesija)
+
             elif izbor == "2":
                 print("--- Zadatak 0.4: prijava (token) ---")
                 zaglavlja = await zadatak_0_4(sesija)
                 if zaglavlja is not None:
                     print("INFO: Prijava uspješna i token spremljen.")
+
             elif izbor == "3":
                 print("--- Zadatak 0.6: popis kamera ---")
                 if zaglavlja is None:
@@ -75,6 +78,7 @@ async def main():
                 for kamera in kamere_full:
                     print(f"{kamera['kamera_id']:5} | {kamera['grad']:6} | {kamera['ulaz']}")
                     lista_kamera.append(kamera['kamera_id'])
+
             elif izbor == "4":
                 print("--- Zadatak 1: sekvencijalni dohvat ---")
                 if zaglavlja is None:
@@ -97,6 +101,7 @@ async def main():
                     
                 vrijeme = time.perf_counter() - start
                 print(f"\nUspješno: {uspjesno}\nUkupno vrijeme: {vrijeme:.2f} s\n")
+
             elif izbor == "5":
                 print("--- Zadatak 1.2: konkurentni dohvat ---")
                 if zaglavlja is None:
@@ -121,6 +126,7 @@ async def main():
                 
                 vrijeme = time.perf_counter() - start
                 print(f"\nUspješno: {uspjesno}\nUkupno vrijeme: {vrijeme:.2f} s\n")
+
             elif izbor == "6":
                 print("--- Zadatak 1.3: dohvat sa semaforom ---")
                 if zaglavlja is None:
@@ -149,6 +155,22 @@ async def main():
                 
                 vrijeme = time.perf_counter() - start
                 print(f"\nUspješno: {uspjesno}\nUkupno vrijeme: {vrijeme:.2f} s\n")
+
+            elif izbor == "7":
+                print("--- Zadatak 2.1: test na PU-02 ---")
+                if zaglavlja is None:
+                    zaglavlja = await zadatak_0_4(sesija)
+                
+                scenarij="normalno"
+                pokusaj=1
+                status, podaci = await dohvati_ocitanje(sesija, zaglavlja, kamera_id="PU-02", scenarij=scenarij, pokusaj=pokusaj)
+                print("scenarij:", scenarij, "| pokusaj", pokusaj, "| status:", status)
+                
+                scenarij="poteskoce"
+                for pokusaj in [1,2]:
+                    status, podaci = await dohvati_ocitanje(sesija, zaglavlja, kamera_id="PU-02", scenarij=scenarij, pokusaj=pokusaj)
+                    print("scenarij:", scenarij, "| pokusaj", pokusaj, "| status:", status)
+
             elif izbor == "0":
                 print("Doviđenja!")
                 break

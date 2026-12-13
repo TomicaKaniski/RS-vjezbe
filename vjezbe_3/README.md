@@ -74,3 +74,17 @@ Interval: jutro (u svim mjerenjima)
 
 ### 1.4 Razlika u izmjerenom trajanju
 Kod sekvencijalnog, svaki novi zahtjev se šalje tek nakon odgovora na prethodni - vremena se zbrajaju (~0,3 s * 6); kod konkurentnog se vremena čekanja preklapaju, a trajanje ovisi o valovima (u slučaju max. 2 ima 3 "vala" * ~0,3 s, dok u slučaju max. 6 imamo samo 1 "val" * ~0,3 s).
+
+## ZADATAK 2
+
+### 2.1 Scenariji na kameri PU-02
+
+**Output**:   
+scenarij: normalno | pokusaj 1 | status: 200   
+scenarij: poteskoce | pokusaj 1 | status: 503   
+scenarij: poteskoce | pokusaj 2 | status: 200   
+
+### 2.2 Retry mehanizam
+
+**Output**:   
+
