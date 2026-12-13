@@ -81,6 +81,20 @@ async def dohvati_status_i_retry_after(sesija, zaglavlja, kamera_id):
     odgovor = await sesija.get(f"{BASE_URL}/kamere/{kamera_id}/ocitanje", headers=zaglavlja, params={"interval": INTERVAL})
     return odgovor.status, odgovor.headers.get("Retry-After")
 
+async def dohvati_s_429(sesija, zaglavlja, kamera_id):
+    prvi_status = None
+    for pokusaj in range(1, MAX_POKUSAJA + 1):
+        status, ra = await dohvati_status_i_retry_after(sesija, zaglavlja, kamera_id)
+        if pokusaj == 1:
+            prvi_status = status
+
+        if status != 429 or pokusaj == MAX_POKUSAJA:
+            return prvi_status, status
+
+        await asyncio.sleep(int(ra))
+        
+    return prvi_status, None
+
 async def main():
     zaglavlja = None
     lista_kamera = None
@@ -100,6 +114,7 @@ async def main():
             print("8 - Zadatak 2.2: retry mehanizam")
             print("9 - Zadatak 2.3: eksponencijalni backoff")
             print("10 - Zadatak 2.4: 160 konkurentnih zahtjeva")
+            print("11 - Zadatak 2.5: automatsko čekanje nakon 429")
             print("0 - Izlaz")
             print("-" * 30)
             izbor = input("Odabir: ")
@@ -128,7 +143,7 @@ async def main():
                     lista_kamera.append(kamera['kamera_id'])
 
             elif izbor == "4":
-                print("--- Zadatak 1: sekvencijalni dohvat ---")
+                print("--- Zadatak 1.1: sekvencijalni dohvat ---")
                 if zaglavlja is None:
                     zaglavlja = await zadatak_0_4(sesija)
                 if lista_kamera is None:
@@ -262,6 +277,31 @@ async def main():
                 print("200:", broj_200)
                 print("429:", broj_429)
                 print("Retry-After:", retry_after)
+            
+            elif izbor == "11":
+                print("--- Zadatak 2.5: automatsko čekanje nakon 429 ---")
+                if zaglavlja is None:
+                    zaglavlja = await zadatak_0_4(sesija)
+                
+                start = time.perf_counter()
+
+                zadaci = [dohvati_s_429(sesija, zaglavlja, kamera_id="RO-02") for i in range(160)]
+                rezultati = await asyncio.gather(*zadaci)
+                
+                odbijeni = 0
+                naknadno_uspjeli = 0
+                
+                for prvi, zavrsni in rezultati:
+                    if prvi == 429:
+                        odbijeni += 1
+                        if zavrsni == 200:
+                            naknadno_uspjeli += 1
+
+                print("Odbijeni u prvom pokušaju (429):", odbijeni)
+                print("Od njih naknadno uspjeli:", naknadno_uspjeli)
+            
+                vrijeme = time.perf_counter() - start
+                print(f"\nUkupno vrijeme: {vrijeme:.2f} s\n")
             
             elif izbor == "0":
                 print("Doviđenja!")

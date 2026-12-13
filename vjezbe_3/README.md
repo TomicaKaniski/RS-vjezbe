@@ -1,5 +1,14 @@
 # RJEŠENJA
 
+## POKRETANJE
+```powershell
+python -m venv .venv
+.\.venv\Scripts\activate.ps1
+python.exe -m pip install --upgrade pip
+pip install -r .\requirements.txt
+python klijent.py
+```
+
 ## ZADATAK 0
 
 ### 0.1 Je li poslužitelj živ?
@@ -39,8 +48,11 @@ export EMAIL="tomica.kaniski@unipu.hr"
 export LOZINKA=""
 ```
 
+Ponovna registracija vraća "409 Error: Conflict"; lozinka iz prve registracije spremljena je lokalno.
+
 ### 0.4 POST /auth/login
 Riješeno u [klijent.py](./klijent.py).
+Token provjeren u Swaggeru.
 
 **Output**:   
 --- Zadatak 0.4: prijava (token) ---   
@@ -52,9 +64,9 @@ INFO: Prijava uspješna i token spremljen.
 curl -s -X POST ${BASE_URL}/auth/login \
   -H "Content-Type: application/json" \
   -d "{\"unipu_email\": \"$EMAIL\", \"lozinka\": \"$LOZINKA\"}"
-# {"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0b21pY2Eua2FuaXNraUB1bmlwdS5ociIsImlzcyI6InJzLWthbWVyZSIsImF1ZCI6ImthbWVyZS1hcGkiLCJpYXQiOjE3OTcwNzI3NzEsImV4cCI6MTc5NzA3NjM3MX0.PXyi2FoLk3U-2VJHDIG7dXaIR5ZoWJwtaVlldO3DG-I","token_type":"bearer","expires_in":3600}
+# {"access_token":"...","token_type":"bearer","expires_in":3600}
 
-export JWT_TOKEN="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0b21pY2Eua2FuaXNraUB1bmlwdS5ociIsImlzcyI6InJzLWthbWVyZSIsImF1ZCI6ImthbWVyZS1hcGkiLCJpYXQiOjE3OTcwNzI3NzEsImV4cCI6MTc5NzA3NjM3MX0.PXyi2FoLk3U-2VJHDIG7dXaIR5ZoWJwtaVlldO3DG-I"
+export JWT_TOKEN="..."
 
 curl -s -X GET ${BASE_URL}/kamere -H "Authorization: Bearer ${JWT_TOKEN}"
 # [{"kamera_id":"PU-01","grad":"Pula","ulaz":"sjever"},{"kamera_id":"PU-02","grad":"Pula","ulaz":"jug"},{"kamera_id":"RO-01","grad":"Rovinj","ulaz":"sjever"},{"kamera_id":"RO-02","grad":"Rovinj","ulaz":"jug"},{"kamera_id":"PO-01","grad":"Poreč","ulaz":"sjever"},{"kamera_id":"PO-02","grad":"Poreč","ulaz":"jug"}]
@@ -81,7 +93,7 @@ Interval: jutro (u svim mjerenjima)
 ### 1.1 Jedno po jedno (sekvencijalno)
 
 **Output**:   
---- Zadatak 1: sekvencijalni dohvat ---   
+--- Zadatak 1.1: sekvencijalni dohvat ---   
 200 {'kamera_id': 'PU-01', 'grad': 'Pula', 'ulaz': 'sjever', 'interval': 'jutro', 'broj_vozila': 26}   
 200 {'kamera_id': 'PU-02', 'grad': 'Pula', 'ulaz': 'jug', 'interval': 'jutro', 'broj_vozila': 31}   
 200 {'kamera_id': 'RO-01', 'grad': 'Rovinj', 'ulaz': 'sjever', 'interval': 'jutro', 'broj_vozila': 60}   
@@ -177,8 +189,21 @@ Ukupno vrijeme: 4.56 s
 
 ### 2.4 160 konkurentnih zahtjeva
 
+Od 160 prvih pokušaja 142 je vratilo 200, a 18 je odbijeno s 429; Retry-After: 30.
+
 **Output**:   
 --- Zadatak 2.4: 160 konkurentnih zahtjeva ---   
 200: 142   
 429: 18   
 Retry-After: {'30'}   
+
+### 2.5 Automatsko čekanje nakon 429
+
+Svih 18 odbijenih zahtjeva naknadno je uspjelo nakon čekanja od 30 s.
+
+**Output**:   
+--- Zadatak 2.5: automatsko čekanje nakon 429 ---   
+Odbijeni u prvom pokušaju (429): 18   
+Od njih naknadno uspjeli: 18   
+   
+Ukupno vrijeme: 31.08 s   
