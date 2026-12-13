@@ -144,9 +144,12 @@ Kod sekvencijalnog, svaki novi zahtjev se šalje tek nakon odgovora na prethodni
 
 ## ZADATAK 2
 
+Riješeno u [klijent.py](./klijent.py).
+
 ### 2.1 Scenariji na kameri PU-02
 
 **Output**:   
+--- Zadatak 2.1: test na PU-02 ---   
 scenarij: normalno | pokusaj 1 | status: 200   
 scenarij: poteskoce | pokusaj 1 | status: 503   
 scenarij: poteskoce | pokusaj 2 | status: 200   
@@ -154,6 +157,7 @@ scenarij: poteskoce | pokusaj 2 | status: 200
 ### 2.2 Retry mehanizam
 
 **Output**:   
+--- Zadatak 2.2: retry mehanizam ---   
 PU-02: pokušaj 1 - status 503   
 PU-02: pokušaj 2 - 200 OK   
 Rezultat: 200 {'kamera_id': 'PU-02', 'grad': 'Pula', 'ulaz': 'jug', 'interval': 'jutro', 'broj_vozila': 16}   
@@ -161,3 +165,12 @@ Rezultat: 200 {'kamera_id': 'PU-02', 'grad': 'Pula', 'ulaz': 'jug', 'interval': 
 ### 2.3 Eksponencijalni backoff
 
 **Output**:   
+--- Zadatak 2.3: eksponencijalni backoff ---   
+RO-02: pokušaj 1 - istek vremena   
+Čekam 0.5 s prije pokušaja 2   
+RO-02: pokušaj 2 - istek vremena   
+Čekam 1.0 s prije pokušaja 3   
+RO-02: pokušaj 3 - istek vremena   
+Rezultat: None None   
+   
+Ukupno vrijeme: 4.56 s   

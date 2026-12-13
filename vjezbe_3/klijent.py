@@ -53,6 +53,30 @@ async def dohvati_s_retry(sesija, zaglavlja, kamera_id, scenarij="normalno", tim
         
     return None, None
 
+async def dohvati_s_backoff(sesija, zaglavlja, kamera_id, scenarij="normalno", timeout=5):
+    odgoda = 0.5
+    for pokusaj in range(1, MAX_POKUSAJA + 1):
+        try:
+            status, podaci = await asyncio.wait_for(
+                dohvati_ocitanje(sesija, zaglavlja, kamera_id, scenarij=scenarij, pokusaj=pokusaj), timeout=timeout)
+        except asyncio.TimeoutError:
+            print(f"{kamera_id}: pokušaj {pokusaj} - istek vremena")
+            status = None
+        
+        if status == 200:
+            print(f"{kamera_id}: pokušaj {pokusaj} - 200 OK")
+            return status, podaci
+        
+        if status is not None:
+            print(f"{kamera_id}: pokušaj {pokusaj} - status {status}")
+        
+        if pokusaj < MAX_POKUSAJA:
+            print(f"Čekam {odgoda} s prije pokušaja {pokusaj + 1}")
+            await asyncio.sleep(odgoda)
+            odgoda = odgoda * 2
+
+    return None, None
+
 async def main():
     zaglavlja = None
     lista_kamera = None
@@ -70,6 +94,7 @@ async def main():
             print("6 - Zadatak 1.3: dohvat sa semaforom")
             print("7 - Zadatak 2.1: test na PU-02")
             print("8 - Zadatak 2.2: retry mehanizam")
+            print("9 - Zadatak 2.3: eksponencijalni backoff")
             print("0 - Izlaz")
             print("-" * 30)
             izbor = input("Odabir: ")
@@ -196,6 +221,19 @@ async def main():
                 
                 status, podaci = await dohvati_s_retry(sesija, zaglavlja, kamera_id="PU-02", scenarij="poteskoce")
                 print("Rezultat:", status, podaci)
+            
+            elif izbor == "9":
+                print("--- Zadatak 2.3: eksponencijalni backoff ---")
+                if zaglavlja is None:
+                    zaglavlja = await zadatak_0_4(sesija)
+                
+                start = time.perf_counter()
+                
+                status, podaci = await dohvati_s_backoff(sesija, zaglavlja, kamera_id="RO-02", scenarij="poteskoce", timeout=1)
+                print("Rezultat:", status, podaci)
+                
+                vrijeme = time.perf_counter() - start
+                print(f"\nUkupno vrijeme: {vrijeme:.2f} s\n")
             
             elif izbor == "0":
                 print("Doviđenja!")
